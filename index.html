@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Склад инструментов</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#0f1117;--sur:#1a1d27;--sur2:#222535;--sur3:#2a2e42;--bor:#2e3248;--acc:#f5a623;--acc2:#e8863a;--tx:#e8eaf0;--tx2:#8b90a7;--tx3:#5a5f78;--grn:#22c55e;--red:#ef4444;--blu:#3b82f6;--r:10px;--sw:230px;--hh:58px}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+
+/* LOADING SCREEN */
+#loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px}
+.spin{width:40px;height:40px;border:3px solid var(--bor);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-txt{color:var(--tx2);font-size:14px}
+.load-err{color:var(--red);font-size:13px;text-align:center;max-width:320px;line-height:1.6;display:none}
+.load-err.show{display:block}
+.load-retry{margin-top:10px;background:var(--acc);color:#000;border:none;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+
+/* LOGIN */
+#login-screen{min-height:100vh;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 60% 20%,rgba(245,166,35,.07) 0%,transparent 60%),var(--bg)}
+.lcard{background:var(--sur);border:1px solid var(--bor);border-radius:16px;padding:40px 36px;width:100%;max-width:400px;box-shadow:0 32px 80px rgba(0,0,0,.5)}
+.llogo{text-align:center;margin-bottom:28px}
+.llogo-icon{width:54px;height:54px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:14px;font-size:26px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.llogo h1{font-size:20px;font-weight:700;letter-spacing:-.4px}.llogo p{color:var(--tx2);font-size:13px;margin-top:3px}
+.lform{display:flex;flex-direction:column;gap:13px}
+.lform label{font-size:12px;font-weight:600;color:var(--tx2);display:block;margin-bottom:4px}
+.lform input{width:100%;background:var(--sur2);border:1px solid var(--bor);color:var(--tx);padding:11px 14px;border-radius:9px;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+.lform input:focus{border-color:var(--acc)}.lform input::placeholder{color:var(--tx3)}
+.lerr{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);display:none}
+.lerr.show{display:block}
+.lbtn{width:100%;background:var(--acc);color:#000;border:none;padding:12px;border-radius:9px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .15s;margin-top:2px}
+.lbtn:hover{background:var(--acc2)}
+.lhint{text-align:center;color:var(--tx3);font-size:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--bor);line-height:1.8}
+
+/* APP */
+#app{display:none;height:100vh;flex-direction:column}#app.on{display:flex}
+
+/* HEADER */
+.hdr{height:var(--hh);background:var(--sur);border-bottom:1px solid var(--bor);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:100}
+.burger{display:none;background:none;border:none;color:var(--tx2);font-size:20px;cursor:pointer;padding:6px;border-radius:7px;line-height:1}
+.burger:hover{color:var(--tx)}
+.hlogo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px;flex-shrink:0}
+.hlogo-icon{width:30px;height:30px;background:var(--acc);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.hlogo span{white-space:nowrap}.hsp{flex:1}
+.rchip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.r-admin{background:rgba(245,166,35,.15);color:var(--acc);border:1px solid rgba(245,166,35,.25)}
+.r-editor{background:rgba(59,130,246,.15);color:var(--blu);border:1px solid rgba(59,130,246,.25)}
+.r-viewer{background:rgba(139,144,167,.15);color:var(--tx2);border:1px solid var(--bor)}
+.huser{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:13px}
+.havatar{width:30px;height:30px;background:var(--sur3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--acc);flex-shrink:0}
+.huname{white-space:nowrap}
+.save-ind{font-size:11px;color:var(--tx3);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.save-dot{width:7px;height:7px;border-radius:50%;background:var(--grn)}
+.save-dot.saving{background:var(--acc);animation:pulse .6s infinite alternate}
+.save-dot.err{background:var(--red)}
+@keyframes pulse{to{opacity:.3}}
+.lout-btn{background:none;border:1px solid var(--bor);color:var(--tx2);padding:5px 10px;border-radius:7px;font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s;white-space:nowrap}
+.lout-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* LAYOUT */
+.abody{display:flex;flex:1;overflow:hidden}
+.sidebar{width:var(--sw);background:var(--sur);border-right:1px solid var(--bor);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;transition:transform .25s cubic-bezier(.4,0,.2,1)}
+.sinner{padding:14px 0}
+.nsec{padding:0 10px;margin-bottom:6px}
+.nlbl{font-size:10px;font-weight:600;letter-spacing:1px;color:var(--tx3);text-transform:uppercase;padding:0 8px;margin-bottom:4px}
+.nitem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--tx2);font-weight:500;transition:all .12s;border:none;background:none;width:100%;text-align:left;font-size:13px;font-family:inherit}
+.nitem:hover{background:var(--sur2);color:var(--tx)}.nitem.active{background:rgba(245,166,35,.12);color:var(--acc)}
+.nico{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.nbadge{margin-left:auto;background:var(--sur3);color:var(--tx2);font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;min-width:20px;text-align:center}
+.nbadge.o{background:rgba(245,166,35,.2);color:var(--acc)}.nbadge.r{background:rgba(239,68,68,.2);color:var(--red)}
+.ndiv{height:1px;background:var(--bor);margin:8px 10px}
+.sovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:89;backdrop-filter:blur(2px)}
+.main{flex:1;overflow-y:auto;padding:20px 20px 40px}
+
+/* PAGES */
+.pview{display:none}.pview.active{display:block}
+.phdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.ptitle{font-size:20px;font-weight:700;letter-spacing:-.4px}.psub{color:var(--tx2);font-size:13px;margin-top:2px}
+.pacts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* STATS */
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.scard{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:15px 17px;position:relative;overflow:hidden}
+.scard::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.scard.co::after{background:var(--acc)}.scard.cg::after{background:var(--grn)}.scard.cb::after{background:var(--blu)}.scard.cr::after{background:var(--red)}
+.slbl{font-size:11px;color:var(--tx2);font-weight:500;margin-bottom:5px}
+.sval{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-1px}
+.scard.co .sval{color:var(--acc)}.scard.cg .sval{color:var(--grn)}.scard.cb .sval{color:var(--blu)}.scard.cr .sval{color:var(--red)}
+.ssub{font-size:11px;color:var(--tx3);margin-top:2px}
+
+/* TOOLBAR */
+.tbar{display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap}
+.swrap{position:relative;flex:1;min-width:170px;max-width:300px}
+.sico{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:13px;pointer-events:none}
+.sinput{width:100%;background:var(--sur);border:1px solid var(--bor);color:var(--tx);padding:8px 10px 8px 29px;border-radius:8px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s}
+.sinput:focus{border-color:var(--acc)}.sinput::placeholder{color:var(--tx3)}
+.fsel{background:var(--sur);border:1px solid var(--bor);color:var(--tx);padding:8px 10px;border-radius:8px;font-size:13px;font-family:inherit;outline:none;cursor:pointer}
+.fsel:focus{border-color:var(--acc)}.fsel option{background:var(--sur2)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;border:none;cursor:pointer;transition:all .15s;white-space:nowrap}
+.bpri{background:var(--acc);color:#000}.bpri:hover{background:var(--acc2)}
+.bsec{background:var(--sur2);color:var(--tx);border:1px solid var(--bor)}.bsec:hover{border-color:var(--acc);color:var(--acc)}
+.bsm{padding:5px 10px;font-size:12px;border-radius:6px}
+.bdng{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}.bdng:hover{background:rgba(239,68,68,.2)}
+.bsuc{background:rgba(34,197,94,.1);color:var(--grn);border:1px solid rgba(34,197,94,.2)}.bsuc:hover{background:rgba(34,197,94,.2)}
+.bblu{background:rgba(59,130,246,.1);color:var(--blu);border:1px solid rgba(59,130,246,.2)}.bblu:hover{background:rgba(59,130,246,.2)}
+
+/* TABLE */
+.twrap{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);overflow:hidden}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;min-width:480px}
+thead{background:var(--sur2)}
+th{padding:10px 13px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--tx3);text-transform:uppercase;border-bottom:1px solid var(--bor);white-space:nowrap}
+td{padding:11px 13px;border-bottom:1px solid var(--bor);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}tbody tr:hover td{background:rgba(255,255,255,.015)}
+.tn{font-weight:600;color:var(--tx)}.ti{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx3);margin-top:1px}
+.cbadge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:500;background:var(--sur2);color:var(--tx2);border:1px solid var(--bor)}
+.qmono{font-family:'JetBrains Mono',monospace;font-size:13px}.qa{color:var(--grn)}.qi{color:var(--acc)}
+.schip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.schip::before{content:'';width:6px;height:6px;border-radius:50%}
+.sa{background:rgba(34,197,94,.1);color:var(--grn)}.sa::before{background:var(--grn)}
+.si{background:rgba(245,166,35,.1);color:var(--acc)}.si::before{background:var(--acc)}
+.acell{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.orow td{background:rgba(239,68,68,.025)}
+.obadge{font-size:10px;background:rgba(239,68,68,.15);color:var(--red);padding:1px 5px;border-radius:4px;margin-left:5px;font-weight:700}
+.empty{text-align:center;padding:44px 20px;color:var(--tx3)}
+.eico{font-size:34px;margin-bottom:9px;opacity:.5}.etit{font-size:14px;font-weight:600;color:var(--tx2);margin-bottom:3px}.esub{font-size:12px}
+
+/* MODAL */
+.movl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:14px}
+.movl.open{display:flex}
+.modal{background:var(--sur);border:1px solid var(--bor);border-radius:14px;padding:22px;width:100%;max-width:470px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mtit{font-size:17px;font-weight:700;margin-bottom:3px}.msub{color:var(--tx2);font-size:13px;margin-bottom:18px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fg{display:flex;flex-direction:column;gap:5px}.fg.full{grid-column:1/-1}
+.flbl{font-size:12px;font-weight:600;color:var(--tx2)}
+.fi{background:var(--sur2);border:1px solid var(--bor);color:var(--tx);padding:9px 11px;border-radius:8px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s;width:100%}
+.fi:focus{border-color:var(--acc)}.fi::placeholder{color:var(--tx3)}.fi option{background:var(--sur2)}
+textarea.fi{resize:vertical;min-height:60px}
+.macts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--bor)}
+.ibox{background:var(--sur2);border:1px solid var(--bor);border-radius:8px;padding:12px 13px;margin-bottom:16px}
+.ibn{font-weight:700;font-size:14px}.ibm{color:var(--tx2);font-size:12px;margin-top:2px}
+
+/* ADMIN */
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:11px;margin-top:14px}
+.ucard{background:var(--sur);border:1px solid var(--bor);border-radius:var(--r);padding:15px 16px}
+.uctop{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.ucav{width:36px;height:36px;border-radius:50%;background:var(--sur3);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--acc);flex-shrink:0}
+.ucn{font-weight:600;font-size:13px}.ucl{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--tx3);margin-top:1px}
+.ucacts{display:flex;gap:6px}
+.rsel{background:var(--sur2);border:1px solid var(--bor);color:var(--tx);padding:5px 8px;border-radius:7px;font-size:12px;font-family:inherit;outline:none;flex:1}
+.rsel:focus{border-color:var(--acc)}.rsel option{background:var(--sur2)}
+.role-info{background:var(--sur);border:1px solid var(--bor);border-radius:8px;padding:13px 15px;margin-bottom:18px;font-size:13px;color:var(--tx2);line-height:1.9}
+
+/* TOAST */
+.twp{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--sur);border:1px solid var(--bor);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;align-items:center;gap:8px;animation:tin .2s ease;max-width:290px}
+.toast.ts{border-left:3px solid var(--grn)}.toast.te{border-left:3px solid var(--red)}.toast.ti{border-left:3px solid var(--blu)}
+@keyframes tin{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+
+/* RESPONSIVE */
+@media(max-width:1024px){.sgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){
+  .burger{display:flex}
+  .sidebar{position:fixed;top:var(--hh);left:0;bottom:0;z-index:90;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sovl.show{display:block}
+  .main{padding:13px 11px 40px}
+  .huname{display:none}.hlogo span{display:none}
+  .sgrid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .sval{font-size:21px}.ptitle{font-size:17px}
+  .fgrid{grid-template-columns:1fr}.modal{padding:17px}
+  .save-ind span{display:none}
+}
+@media(max-width:480px){
+  .tbar{flex-direction:column;align-items:stretch}.swrap{max-width:100%}
+  .phdr{flex-direction:column}.pacts{width:100%}.pacts .btn{flex:1;justify-content:center}
+  .twp{left:11px;right:11px}.toast{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="spin"></div>
+  <div class="load-txt" id="load-txt">Загрузка данных...</div>
+  <div class="load-err" id="load-err">
+    Не удалось загрузить данные.<br>Проверьте интернет-соединение.
+    <br><button class="load-retry" onclick="initApp()">Повторить</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen" style="display:none">
+  <div class="lcard">
+    <div class="llogo">
+      <div class="llogo-icon">🔧</div>
+      <h1>Склад инструментов</h1>
+      <p>Система учёта и выдачи</p>
+    </div>
+    <div class="lform">
+      <div><label>Логин</label><input type="text" id="ll" placeholder="Введите логин" autocomplete="username"></div>
+      <div><label>Пароль</label><input type="password" id="lp" placeholder="Введите пароль" autocomplete="current-password"></div>
+      <div class="lerr" id="lerr">Неверный логин или пароль</div>
+      <button class="lbtn" onclick="doLogin()">Войти →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="hdr">
+    <button class="burger" onclick="toggleSB()">☰</button>
+    <div class="hlogo"><div class="hlogo-icon">🔧</div><span>Склад инструментов</span></div>
+    <div class="hsp"></div>
+    <div class="save-ind" id="save-ind"><div class="save-dot" id="save-dot"></div><span id="save-txt">Сохранено</span></div>
+    <span class="rchip" id="hchip"></span>
+    <div class="huser"><div class="havatar" id="hav"></div><span class="huname" id="hun"></span></div>
+    <button class="lout-btn" onclick="doLogout()">Выйти</button>
+  </header>
+  <div class="abody">
+    <div class="sovl" id="sovl" onclick="closeSB()"></div>
+    <nav class="sidebar" id="sb">
+      <div class="sinner">
+        <div class="nsec">
+          <div class="nlbl">Учёт</div>
+          <button class="nitem active" onclick="go('tools')"><span class="nico">🔨</span>Инструменты<span class="nbadge o" id="nb-t">0</span></button>
+          <button class="nitem" onclick="go('issued')"><span class="nico">📤</span>Выдано<span class="nbadge" id="nb-i">0</span></button>
+          <button class="nitem" onclick="go('overdue')"><span class="nico">⚠️</span>Просрочено<span class="nbadge r" id="nb-o">0</span></button>
+        </div>
+        <div class="ndiv"></div>
+        <div class="nsec">
+          <div class="nlbl">Справочники</div>
+          <button class="nitem" onclick="go('emps')"><span class="nico">👥</span>Сотрудники</button>
+          <button class="nitem" onclick="go('hist')"><span class="nico">📋</span>История</button>
+        </div>
+        <div class="ndiv" id="adiv" style="display:none"></div>
+        <div class="nsec" id="anav" style="display:none">
+          <div class="nlbl">Администрирование</div>
+          <button class="nitem" onclick="go('admin')"><span class="nico">⚙️</span>Пользователи</button>
+        </div>
+      </div>
+    </nav>
+    <main class="main">
+
+      <!-- TOOLS -->
+      <div class="pview active" id="p-tools">
+        <div class="phdr">
+          <div><div class="ptitle">Инструменты</div><div class="psub">Складские позиции</div></div>
+          <div class="pacts" id="act-tools" style="display:none"><button class="btn bpri" onclick="openAddTool()">＋ Добавить</button></div>
+        </div>
+        <div class="sgrid">
+          <div class="scard co"><div class="slbl">Позиций</div><div class="sval" id="st-tot">0</div><div class="ssub">наименований</div></div>
+          <div class="scard cg"><div class="slbl">На складе</div><div class="sval" id="st-av">0</div><div class="ssub">единиц</div></div>
+          <div class="scard cb"><div class="slbl">Выдано</div><div class="sval" id="st-is">0</div><div class="ssub">единиц</div></div>
+          <div class="scard cr"><div class="slbl">Просрочено</div><div class="sval" id="st-ov">0</div><div class="ssub">возвратов</div></div>
+        </div>
+        <div class="tbar">
+          <div class="swrap"><span class="sico">🔍</span><input class="sinput" placeholder="Поиск..." id="ts" oninput="rTools()"></div>
+          <select class="fsel" id="tcat" onchange="rTools()"><option value="">Все категории</option></select>
+          <select class="fsel" id="tst" onchange="rTools()"><option value="">Все статусы</option><option value="a">На складе</option><option value="i">Выдано</option></select>
+        </div>
+        <div class="twrap"><div class="tscroll"><table>
+          <thead><tr><th>Инструмент</th><th>Категория</th><th>На складе</th><th>Выдано</th><th>Статус</th><th id="tha" style="display:none">Действия</th></tr></thead>
+          <tbody id="tb-t"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ISSUED -->
+      <div class="pview" id="p-issued">
+        <div class="phdr"><div><div class="ptitle">Выдано</div><div class="psub">Инструменты у сотрудников</div></div></div>
+        <div class="tbar"><div class="swrap"><span class="sico">🔍</span><input class="sinput" placeholder="Поиск..." id="is" oninput="rIssued()"></div></div>
+        <div class="twrap"><div class="tscroll"><table>
+          <thead><tr><th>Инструмент</th><th>Сотрудник</th><th>Выдано</th><th>Срок возврата</th><th>Кол-во</th><th>Примечание</th><th id="thia" style="display:none">Действие</th></tr></thead>
+          <tbody id="tb-i"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- OVERDUE -->
+      <div class="pview" id="p-overdue">
+        <div class="phdr"><div><div class="ptitle">Просроченные возвраты</div><div class="psub">Не возвращены в срок</div></div></div>
+        <div class="twrap"><div class="tscroll"><table>
+          <thead><tr><th>Инструмент</th><th>Сотрудник</th><th>Выдано</th><th>Срок</th><th>Просрочка</th><th id="thoa" style="display:none">Действие</th></tr></thead>
+          <tbody id="tb-o"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- EMPS -->
+      <div class="pview" id="p-emps">
+        <div class="phdr">
+          <div><div class="ptitle">Сотрудники</div><div class="psub">Справочник персонала</div></div>
+          <div class="pacts" id="act-emps" style="display:none"><button class="btn bpri" onclick="openAddEmp()">＋ Добавить</button></div>
+        </div>
+        <div class="twrap"><div class="tscroll"><table>
+          <thead><tr><th>Сотрудник</th><th>Должность</th><th>Отдел</th><th>Телефон</th><th>На руках</th><th id="thea" style="display:none">Действия</th></tr></thead>
+          <tbody id="tb-e"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="pview" id="p-hist">
+        <div class="phdr"><div><div class="ptitle">История операций</div><div class="psub">Журнал движений</div></div></div>
+        <div class="tbar">
+          <div class="swrap"><span class="sico">🔍</span><input class="sinput" placeholder="Поиск..." id="hs" oninput="rHist()"></div>
+          <select class="fsel" id="htype" onchange="rHist()"><option value="">Все операции</option><option value="add">Поступление</option><option value="issue">Выдача</option><option value="return">Возврат</option></select>
+        </div>
+        <div class="twrap"><div class="tscroll"><table>
+          <thead><tr><th>Дата</th><th>Операция</th><th>Инструмент</th><th>Сотрудник / Примечание</th><th>Кол-во</th></tr></thead>
+          <tbody id="tb-h"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- ADMIN -->
+      <div class="pview" id="p-admin">
+        <div class="phdr">
+          <div><div class="ptitle">Пользователи</div><div class="psub">Управление доступом</div></div>
+          <div class="pacts"><button class="btn bpri" onclick="openAddUser()">＋ Добавить</button></div>
+        </div>
+        <div class="role-info">
+          🟠 <strong style="color:var(--acc)">Администратор</strong> — полный доступ, управление пользователями &nbsp;·&nbsp;
+          🔵 <strong style="color:var(--blu)">Кладовщик</strong> — добавление инструментов, выдача и возврат &nbsp;·&nbsp;
+          ⚪ <strong style="color:var(--tx2)">Наблюдатель</strong> — только просмотр
+        </div>
+        <div class="ugrid" id="ugrid"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="movl" id="m-tool">
+  <div class="modal">
+    <div class="mtit" id="mt-title">Добавить инструмент</div><div class="msub">Складская позиция</div>
+    <div class="fgrid">
+      <div class="fg full"><label class="flbl">Наименование *</label><input class="fi" id="ft-n" placeholder="Дрель ударная BOSCH GSB 21-2 RE"></div>
+      <div class="fg"><label class="flbl">Инв. номер</label><input class="fi" id="ft-inv" placeholder="ИНВ-0001"></div>
+      <div class="fg"><label class="flbl">Категория</label><input class="fi" id="ft-cat" placeholder="Электроинструмент" list="cdl"><datalist id="cdl"></datalist></div>
+      <div class="fg"><label class="flbl">Количество *</label><input class="fi" type="number" id="ft-q" min="1" value="1"></div>
+      <div class="fg"><label class="flbl">Ед. измерения</label><select class="fi" id="ft-u"><option>шт.</option><option>компл.</option><option>пара</option><option>набор</option></select></div>
+      <div class="fg full"><label class="flbl">Примечание</label><textarea class="fi" id="ft-note" placeholder="Описание, серийный номер..."></textarea></div>
+    </div>
+    <div class="macts"><button class="btn bsec" onclick="closeM()">Отмена</button><button class="btn bpri" onclick="saveTool()">Сохранить</button></div>
+  </div>
+</div>
+
+<div class="movl" id="m-issue">
+  <div class="modal">
+    <div class="mtit">Выдача инструмента</div><div class="msub">Оформление выдачи</div>
+    <div class="ibox" id="ibox"></div>
+    <div class="fgrid">
+      <div class="fg full"><label class="flbl">Сотрудник *</label><select class="fi" id="fi-e"><option value="">— Выберите сотрудника —</option></select></div>
+      <div class="fg"><label class="flbl">Количество *</label><input class="fi" type="number" id="fi-q" min="1" value="1"></div>
+      <div class="fg"><label class="flbl">Срок возврата</label><input class="fi" type="date" id="fi-r"></div>
+      <div class="fg full"><label class="flbl">Примечание</label><input class="fi" id="fi-n" placeholder="Объект, задание..."></div>
+    </div>
+    <div class="macts"><button class="btn bsec" onclick="closeM()">Отмена</button><button class="btn bpri" onclick="confirmIssue()">Выдать</button></div>
+  </div>
+</div>
+
+<div class="movl" id="m-emp">
+  <div class="modal">
+    <div class="mtit">Добавить сотрудника</div><div class="msub">Новый сотрудник</div>
+    <div class="fgrid">
+      <div class="fg full"><label class="flbl">ФИО *</label><input class="fi" id="fe-n" placeholder="Иванов Иван Иванович"></div>
+      <div class="fg"><label class="flbl">Должность</label><input class="fi" id="fe-j" placeholder="Электрик"></div>
+      <div class="fg"><label class="flbl">Отдел</label><input class="fi" id="fe-d" placeholder="Технический отдел"></div>
+      <div class="fg"><label class="flbl">Телефон</label><input class="fi" id="fe-p" placeholder="+7 (999) 000-00-00"></div>
+    </div>
+    <div class="macts"><button class="btn bsec" onclick="closeM()">Отмена</button><button class="btn bpri" onclick="saveEmp()">Сохранить</button></div>
+  </div>
+</div>
+
+<div class="movl" id="m-user">
+  <div class="modal">
+    <div class="mtit">Добавить пользователя</div><div class="msub">Новый учётный доступ</div>
+    <div class="fgrid">
+      <div class="fg full"><label class="flbl">Имя *</label><input class="fi" id="fu-n" placeholder="Иванов И.И."></div>
+      <div class="fg"><label class="flbl">Логин *</label><input class="fi" id="fu-l" placeholder="ivanov" autocomplete="off"></div>
+      <div class="fg"><label class="flbl">Пароль *</label><input class="fi" type="password" id="fu-p" placeholder="Мин. 4 символа" autocomplete="new-password"></div>
+      <div class="fg full"><label class="flbl">Роль</label>
+        <select class="fi" id="fu-r">
+          <option value="viewer">Наблюдатель — только просмотр</option>
+          <option value="editor">Кладовщик — добавление и выдача</option>
+          <option value="admin">Администратор — полный доступ</option>
+        </select>
+      </div>
+    </div>
+    <div class="macts"><button class="btn bsec" onclick="closeM()">Отмена</button><button class="btn bpri" onclick="saveUser()">Создать</button></div>
+  </div>
+</div>
+
+<div class="movl" id="m-pwd">
+  <div class="modal">
+    <div class="mtit">Сменить пароль</div><div class="msub" id="pwd-sub"></div>
+    <div class="fgrid">
+      <div class="fg full"><label class="flbl">Новый пароль *</label><input class="fi" type="password" id="fp-new" placeholder="Минимум 4 символа"></div>
+      <div class="fg full"><label class="flbl">Повторите пароль *</label><input class="fi" type="password" id="fp-rep" placeholder="Повторите пароль"></div>
+    </div>
+    <div class="macts"><button class="btn bsec" onclick="closeM()">Отмена</button><button class="btn bpri" onclick="savePwd()">Сохранить</button></div>
+  </div>
+</div>
+
+<div class="twp" id="twp"></div>
+
+<script>
+// ─── CLOUD CONFIG ──────────────────────────────────────
+const BIN_ID  = '6a3a90d6f5f4af5e29235947';
+const API_KEY = '$2a$10$dg7IyG044nQ/fAqhGAyJ9euDzxygkwMF/1HZmKvdLgCo4yPT3fjhq';
+const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+// ─── DEFAULT DATA (first launch) ──────────────────────
+const DEFAULT_DATA = {
+  users: [
+    {id:'u1',name:'Администратор',login:'admin', pass:'admin123',role:'admin'},
+    {id:'u2',name:'Петров С.А.',  login:'editor',pass:'edit123', role:'editor'},
+    {id:'u3',name:'Сидорова А.В.',login:'viewer',pass:'view123', role:'viewer'},
+  ],
+  employees: [
+    {id:'e1',name:'Иванов Иван Иванович',       job:'Электрик',      dept:'Технический отдел',phone:'+7 (999) 111-22-33'},
+    {id:'e2',name:'Петров Сергей Александрович', job:'Слесарь',       dept:'Ремонтный цех',    phone:'+7 (999) 444-55-66'},
+    {id:'e3',name:'Сидорова Анна Владимировна',  job:'Мастер участка',dept:'Производство',     phone:'+7 (999) 777-88-99'},
+  ],
+  tools: [
+    {id:'t1',name:'Дрель ударная BOSCH GSB 21-2 RE',inv:'ИНВ-0001',category:'Электроинструмент',qty:3,unit:'шт.',note:'Мощность 1100 Вт'},
+    {id:'t2',name:'Перфоратор Makita HR2470',        inv:'ИНВ-0002',category:'Электроинструмент',qty:2,unit:'шт.',note:''},
+    {id:'t3',name:'Набор ключей рожково-накидных',   inv:'ИНВ-0003',category:'Ручной инструмент',qty:5,unit:'компл.',note:'12 предметов'},
+    {id:'t4',name:'Болгарка угловая 125 мм',         inv:'ИНВ-0004',category:'Электроинструмент',qty:4,unit:'шт.',note:''},
+    {id:'t5',name:'Уровень пузырьковый 80 см',       inv:'ИНВ-0005',category:'Измерительный',   qty:6,unit:'шт.',note:''},
+    {id:'t6',name:'Шуруповёрт аккумуляторный',       inv:'ИНВ-0006',category:'Электроинструмент',qty:3,unit:'шт.',note:''},
+  ],
+  issued: [],
+  history: []
+};
+
+// ─── STATE ──────────────────────────────────────────────
+let DB = null;
+let SES = null;
+let issToolId = null, editToolId = null, pwdUserId = null;
+let saveTimer = null;
+
+// ─── CLOUD API ──────────────────────────────────────────
+async function cloudLoad() {
+  const res = await fetch(BIN_URL + '/latest', {
+    headers: { 'X-Master-Key': API_KEY }
+  });
+  if (!res.ok) throw new Error('Load failed: ' + res.status);
+  const json = await res.json();
+  return json.record;
+}
+
+async function cloudSave(data) {
+  const res = await fetch(BIN_URL, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error('Save failed: ' + res.status);
+}
+
+function setSaveStatus(status) {
+  const dot = document.getElementById('save-dot');
+  const txt = document.getElementById('save-txt');
+  if (status === 'saving') { dot.className='save-dot saving'; txt.textContent='Сохранение...'; }
+  else if (status === 'ok') { dot.className='save-dot'; txt.textContent='Сохранено'; }
+  else { dot.className='save-dot err'; txt.textContent='Ошибка сохранения'; }
+}
+
+async function saveDB() {
+  setSaveStatus('saving');
+  try {
+    await cloudSave(DB);
+    setSaveStatus('ok');
+  } catch(e) {
+    setSaveStatus('err');
+    toast('Ошибка сохранения в облако','te');
+  }
+}
+
+// Debounced save — ждёт 800мс после последнего изменения
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDB, 800);
+}
+
+// ─── INIT ──────────────────────────────────────────────
+async function initApp() {
+  document.getElementById('load-err').classList.remove('show');
+  document.getElementById('load-txt').textContent = 'Загрузка данных...';
+  document.getElementById('loading-screen').style.display = 'flex';
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+
+  try {
+    const record = await cloudLoad();
+    // First launch — bin contains {"initialized":true} or similar minimal data
+    if (!record.users) {
+      DB = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      await cloudSave(DB);
+    } else {
+      DB = record;
+    }
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  } catch(e) {
+    document.getElementById('load-txt').textContent = '';
+    document.getElementById('load-err').classList.add('show');
+  }
+}
+
+// ─── HELPERS ──────────────────────────────────────────
+function dFwd(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().split('T')[0]}
+function dNow(){return new Date().toISOString().split('T')[0]}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function fD(d){if(!d)return'—';return new Date(d+'T00:00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function fDT(d){const x=new Date(d);return x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+x.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+function oDays(d){const n=new Date();n.setHours(0,0,0,0);return Math.round((n-new Date(d+'T00:00:00'))/86400000)}
+function issuedQty(tid){return DB.issued.filter(i=>i.toolId===tid).reduce((s,i)=>s+i.qty,0)}
+function availQty(tid){const t=DB.tools.find(x=>x.id===tid);return t?t.qty-issuedQty(tid):0}
+function can(a){if(!SES)return false;if(SES.role==='admin')return true;if(SES.role==='editor')return['add_tool','edit_tool','issue','return','add_emp'].includes(a);return false}
+
+// ─── AUTH ──────────────────────────────────────────────
+function doLogin(){
+  const login=document.getElementById('ll').value.trim();
+  const pass=document.getElementById('lp').value;
+  const u=DB.users.find(x=>x.login===login&&x.pass===pass);
+  if(!u){document.getElementById('lerr').classList.add('show');return}
+  document.getElementById('lerr').classList.remove('show');
+  SES=u;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  applyRole(); go('tools');
+}
+function doLogout(){
+  SES=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('ll').value='';document.getElementById('lp').value='';
+}
+document.getElementById('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('ll').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('lp').focus()});
+
+function applyRole(){
+  document.getElementById('hav').textContent=SES.name.slice(0,2).toUpperCase();
+  document.getElementById('hun').textContent=SES.name;
+  const rl={admin:'Администратор',editor:'Кладовщик',viewer:'Наблюдатель'};
+  const rc={admin:'r-admin',editor:'r-editor',viewer:'r-viewer'};
+  const chip=document.getElementById('hchip');
+  chip.textContent=rl[SES.role];chip.className='rchip '+rc[SES.role];
+  if(SES.role==='admin'){document.getElementById('adiv').style.display='';document.getElementById('anav').style.display=''}
+  else{document.getElementById('adiv').style.display='none';document.getElementById('anav').style.display='none'}
+  if(can('add_tool')){document.getElementById('act-tools').style.display='';document.getElementById('tha').style.display='';document.getElementById('thia').style.display='';document.getElementById('thoa').style.display=''}
+  else{document.getElementById('act-tools').style.display='none';document.getElementById('tha').style.display='none';document.getElementById('thia').style.display='none';document.getElementById('thoa').style.display='none'}
+  if(can('add_emp')){document.getElementById('act-emps').style.display='';document.getElementById('thea').style.display=''}
+  else{document.getElementById('act-emps').style.display='none';document.getElementById('thea').style.display='none'}
+}
+
+// ─── NAV ──────────────────────────────────────────────
+function go(name){
+  document.querySelectorAll('.pview').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nitem').forEach(n=>n.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  document.querySelectorAll('.nitem').forEach(b=>{if(b.getAttribute('onclick')?.includes("'"+name+"'"))b.classList.add('active')});
+  closeSB();
+  ({tools:rTools,issued:rIssued,overdue:rOverdue,emps:rEmps,hist:rHist,admin:rAdmin})[name]?.();
+}
+function toggleSB(){document.getElementById('sb').classList.toggle('open');document.getElementById('sovl').classList.toggle('show')}
+function closeSB(){document.getElementById('sb').classList.remove('open');document.getElementById('sovl').classList.remove('show')}
+
+function badges(){
+  const ov=DB.issued.filter(i=>i.dateReturn&&oDays(i.dateReturn)>0).length;
+  document.getElementById('nb-t').textContent=DB.tools.length;
+  document.getElementById('nb-i').textContent=DB.issued.length;
+  document.getElementById('nb-o').textContent=ov;
+}
+
+// ─── TOOLS ──────────────────────────────────────────────
+function rTools(){
+  const s=document.getElementById('ts').value.toLowerCase();
+  const cat=document.getElementById('tcat').value;
+  const st=document.getElementById('tst').value;
+  const cats=[...new Set(DB.tools.map(t=>t.category).filter(Boolean))];
+  document.getElementById('cdl').innerHTML=cats.map(c=>`<option value="${c}">`).join('');
+  const cs=document.getElementById('tcat');const pv=cs.value;
+  cs.innerHTML=`<option value="">Все категории</option>`+cats.map(c=>`<option value="${c}"${c===pv?' selected':''}>${c}</option>`).join('');
+  const totAv=DB.tools.reduce((s,t)=>s+availQty(t.id),0);
+  const totIs=DB.issued.reduce((s,i)=>s+i.qty,0);
+  const ov=DB.issued.filter(i=>i.dateReturn&&oDays(i.dateReturn)>0).length;
+  document.getElementById('st-tot').textContent=DB.tools.length;
+  document.getElementById('st-av').textContent=totAv;
+  document.getElementById('st-is').textContent=totIs;
+  document.getElementById('st-ov').textContent=ov;
+  badges();
+  let tools=DB.tools.filter(t=>{
+    if(s&&!t.name.toLowerCase().includes(s)&&!t.inv?.toLowerCase().includes(s))return false;
+    if(cat&&t.category!==cat)return false;
+    const a=availQty(t.id),i=issuedQty(t.id);
+    if(st==='a'&&a===0)return false;
+    if(st==='i'&&i===0)return false;
+    return true;
+  });
+  const ed=can('add_tool');
+  const tbody=document.getElementById('tb-t');
+  if(!tools.length){tbody.innerHTML=`<tr><td colspan="${ed?6:5}"><div class="empty"><div class="eico">🔧</div><div class="etit">Инструменты не найдены</div><div class="esub">Измените параметры поиска</div></div></td></tr>`;return}
+  tbody.innerHTML=tools.map(t=>{
+    const a=availQty(t.id),i=issuedQty(t.id);
+    const chip=a>0?`<span class="schip sa">На складе</span>`:`<span class="schip si">Выдано</span>`;
+    const ac=ed?`<td><div class="acell">${a>0?`<button class="btn bsm bsuc" onclick="openIssue('${t.id}')">📤 Выдать</button>`:''}<button class="btn bsm bsec" onclick="openEditTool('${t.id}')">✏️</button><button class="btn bsm bdng" onclick="delTool('${t.id}')">🗑</button></div></td>`:'';
+    return`<tr><td><div class="tn">${t.name}</div><div class="ti">${t.inv||'—'}</div></td><td><span class="cbadge">${t.category||'—'}</span></td><td class="qmono qa">${a} ${t.unit}</td><td class="qmono qi">${i>0?i+' '+t.unit:'—'}</td><td>${chip}</td>${ac}</tr>`;
+  }).join('');
+}
+
+// ─── ISSUED ──────────────────────────────────────────────
+function rIssued(){
+  const s=document.getElementById('is').value.toLowerCase();
+  const ed=can('return');
+  let items=DB.issued.filter(i=>!s||(i.toolName+i.empName).toLowerCase().includes(s));
+  const tbody=document.getElementById('tb-i');
+  if(!items.length){tbody.innerHTML=`<tr><td colspan="${ed?7:6}"><div class="empty"><div class="eico">📤</div><div class="etit">Нет активных выдач</div></div></td></tr>`;return}
+  tbody.innerHTML=items.map(i=>{
+    const ov=i.dateReturn&&oDays(i.dateReturn)>0;
+    const ac=ed?`<td><button class="btn bsm bsuc" onclick="retTool('${i.id}')">📥 Вернуть</button></td>`:'';
+    return`<tr class="${ov?'orow':''}"><td><div class="tn">${i.toolName}</div></td><td>${i.empName}</td><td>${fD(i.dateIssued)}</td><td>${fD(i.dateReturn)}${ov?`<span class="obadge">+${oDays(i.dateReturn)}д</span>`:''}</td><td class="qmono">${i.qty}</td><td>${i.note||'—'}</td>${ac}</tr>`;
+  }).join('');
+}
+
+// ─── OVERDUE ──────────────────────────────────────────────
+function rOverdue(){
+  const ed=can('return');
+  const items=DB.issued.filter(i=>i.dateReturn&&oDays(i.dateReturn)>0);
+  const tbody=document.getElementById('tb-o');
+  if(!items.length){tbody.innerHTML=`<tr><td colspan="${ed?6:5}"><div class="empty"><div class="eico">✅</div><div class="etit">Просроченных нет</div><div class="esub">Все возвращены в срок</div></div></td></tr>`;return}
+  tbody.innerHTML=items.map(i=>{
+    const d=oDays(i.dateReturn);
+    const ac=ed?`<td><button class="btn bsm bsuc" onclick="retTool('${i.id}')">📥 Вернуть</button></td>`:'';
+    return`<tr class="orow"><td><div class="tn">${i.toolName}</div></td><td>${i.empName}</td><td>${fD(i.dateIssued)}</td><td>${fD(i.dateReturn)}</td><td><span style="color:var(--red);font-weight:700">+${d} дн.</span></td>${ac}</tr>`;
+  }).join('');
+}
+
+// ─── EMPLOYEES ──────────────────────────────────────────────
+function rEmps(){
+  const ed=can('add_emp');
+  const tbody=document.getElementById('tb-e');
+  if(!DB.employees.length){tbody.innerHTML=`<tr><td colspan="${ed?6:5}"><div class="empty"><div class="eico">👥</div><div class="etit">Нет сотрудников</div></div></td></tr>`;return}
+  tbody.innerHTML=DB.employees.map(e=>{
+    const oh=DB.issued.filter(i=>i.empId===e.id).reduce((s,i)=>s+i.qty,0);
+    const ac=ed?`<td><button class="btn bsm bdng" onclick="delEmp('${e.id}')">🗑</button></td>`:'';
+    return`<tr><td><div class="tn">${e.name}</div></td><td>${e.job||'—'}</td><td>${e.dept||'—'}</td><td>${e.phone||'—'}</td><td class="qmono">${oh>0?`<span class="qi">${oh} шт.</span>`:'—'}</td>${ac}</tr>`;
+  }).join('');
+}
+
+// ─── HISTORY ──────────────────────────────────────────────
+function rHist(){
+  const s=document.getElementById('hs').value.toLowerCase();
+  const tp=document.getElementById('htype').value;
+  const lbl={add:'➕ Поступление',issue:'📤 Выдача','return':'📥 Возврат'};
+  const clr={add:'color:var(--blu)',issue:'color:var(--acc)','return':'color:var(--grn)'};
+  let items=[...DB.history].reverse().filter(h=>{
+    if(s&&!(h.toolName+h.info).toLowerCase().includes(s))return false;
+    if(tp&&h.type!==tp)return false;
+    return true;
+  });
+  const tbody=document.getElementById('tb-h');
+  if(!items.length){tbody.innerHTML=`<tr><td colspan="5"><div class="empty"><div class="eico">📋</div><div class="etit">История пуста</div></div></td></tr>`;return}
+  tbody.innerHTML=items.map(h=>`<tr><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--tx2)">${fDT(h.date)}</td><td><span style="font-size:12px;font-weight:600;${clr[h.type]||''}">${lbl[h.type]||h.type}</span></td><td>${h.toolName}</td><td style="color:var(--tx2)">${h.info||'—'}</td><td class="qmono">${h.qty}</td></tr>`).join('');
+}
+
+// ─── ADMIN ──────────────────────────────────────────────
+function rAdmin(){
+  const rl={admin:'Администратор',editor:'Кладовщик',viewer:'Наблюдатель'};
+  const rc={admin:'r-admin',editor:'r-editor',viewer:'r-viewer'};
+  document.getElementById('ugrid').innerHTML=DB.users.map(u=>{
+    const self=u.id===SES.id;
+    return`<div class="ucard"><div class="uctop"><div class="ucav">${u.name.slice(0,2).toUpperCase()}</div><div><div class="ucn">${u.name}${self?' <span style="font-size:10px;color:var(--tx3)">(вы)</span>':''}</div><div class="ucl">@${u.login}</div></div><span class="rchip ${rc[u.role]}" style="margin-left:auto">${rl[u.role]}</span></div><div class="ucacts"><select class="rsel" onchange="chRole('${u.id}',this.value)"${self?' disabled':''}><option value="viewer"${u.role==='viewer'?' selected':''}>Наблюдатель</option><option value="editor"${u.role==='editor'?' selected':''}>Кладовщик</option><option value="admin"${u.role==='admin'?' selected':''}>Администратор</option></select><button class="btn bsm bblu" onclick="openPwd('${u.id}')">🔑 Пароль</button>${!self?`<button class="btn bsm bdng" onclick="delUser('${u.id}')">🗑</button>`:''}</div></div>`;
+  }).join('');
+}
+
+function chRole(uid,role){
+  const u=DB.users.find(x=>x.id===uid);if(!u)return;
+  u.role=role;rAdmin();scheduleSave();
+  const rl={admin:'Администратор',editor:'Кладовщик',viewer:'Наблюдатель'};
+  toast(`Роль «${u.name}» → ${rl[role]}`);
+}
+function delUser(uid){
+  const u=DB.users.find(x=>x.id===uid);
+  if(!confirm(`Удалить пользователя «${u.name}»?`))return;
+  DB.users=DB.users.filter(x=>x.id!==uid);rAdmin();scheduleSave();toast('Пользователь удалён','ti');
+}
+function openPwd(uid){
+  pwdUserId=uid;const u=DB.users.find(x=>x.id===uid);
+  document.getElementById('pwd-sub').textContent=`Смена пароля: ${u.name} (@${u.login})`;
+  document.getElementById('fp-new').value='';document.getElementById('fp-rep').value='';
+  document.getElementById('m-pwd').classList.add('open');
+}
+function savePwd(){
+  const np=document.getElementById('fp-new').value;
+  const rp=document.getElementById('fp-rep').value;
+  if(np.length<4){toast('Пароль минимум 4 символа','te');return}
+  if(np!==rp){toast('Пароли не совпадают','te');return}
+  const u=DB.users.find(x=>x.id===pwdUserId);
+  u.pass=np;closeM();scheduleSave();toast(`Пароль «${u.name}» изменён`);
+}
+
+// ─── TOOL CRUD ──────────────────────────────────────────────
+function openAddTool(){
+  editToolId=null;
+  document.getElementById('mt-title').textContent='Добавить инструмент';
+  document.getElementById('ft-n').value='';
+  document.getElementById('ft-inv').value='ИНВ-'+String(DB.tools.length+1).padStart(4,'0');
+  document.getElementById('ft-cat').value='';document.getElementById('ft-q').value=1;document.getElementById('ft-note').value='';
+  document.getElementById('m-tool').classList.add('open');
+}
+function openEditTool(id){
+  editToolId=id;const t=DB.tools.find(x=>x.id===id);
+  document.getElementById('mt-title').textContent='Редактировать инструмент';
+  document.getElementById('ft-n').value=t.name;document.getElementById('ft-inv').value=t.inv||'';
+  document.getElementById('ft-cat').value=t.category||'';document.getElementById('ft-q').value=t.qty;document.getElementById('ft-note').value=t.note||'';
+  document.getElementById('m-tool').classList.add('open');
+}
+function saveTool(){
+  const name=document.getElementById('ft-n').value.trim();
+  const qty=parseInt(document.getElementById('ft-q').value);
+  if(!name){toast('Введите наименование','te');return}
+  if(!qty||qty<1){toast('Укажите количество','te');return}
+  if(editToolId){
+    const t=DB.tools.find(x=>x.id===editToolId);
+    t.name=name;t.inv=document.getElementById('ft-inv').value.trim();t.category=document.getElementById('ft-cat').value.trim();t.qty=qty;t.note=document.getElementById('ft-note').value.trim();
+    toast('Инструмент обновлён');
+  } else {
+    const tool={id:uid(),name,inv:document.getElementById('ft-inv').value.trim(),category:document.getElementById('ft-cat').value.trim(),qty,unit:document.getElementById('ft-u').value,note:document.getElementById('ft-note').value.trim()};
+    DB.tools.push(tool);
+    DB.history.push({id:uid(),date:new Date().toISOString(),type:'add',toolName:name,info:'Поступление на склад',qty});
+    toast(`«${name}» добавлен`);
+  }
+  closeM();rTools();scheduleSave();
+}
+function delTool(id){
+  const t=DB.tools.find(x=>x.id===id);
+  if(issuedQty(id)>0){toast('Нельзя удалить — инструмент выдан','te');return}
+  if(!confirm(`Удалить «${t.name}»?`))return;
+  DB.tools=DB.tools.filter(x=>x.id!==id);rTools();scheduleSave();toast('Удалено','ti');
+}
+
+// ─── ISSUE / RETURN ──────────────────────────────────────────────
+function openIssue(tid){
+  issToolId=tid;const t=DB.tools.find(x=>x.id===tid);const a=availQty(tid);
+  document.getElementById('ibox').innerHTML=`<div class="ibn">${t.name}</div><div class="ibm">${t.inv||'—'} &nbsp;·&nbsp; Доступно: <strong style="color:var(--grn)">${a} ${t.unit}</strong></div>`;
+  document.getElementById('fi-q').value=1;document.getElementById('fi-q').max=a;
+  document.getElementById('fi-r').value=dFwd(7);document.getElementById('fi-n').value='';
+  const sel=document.getElementById('fi-e');
+  sel.innerHTML=`<option value="">— Выберите сотрудника —</option>`+DB.employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('m-issue').classList.add('open');
+}
+function confirmIssue(){
+  const eid=document.getElementById('fi-e').value;
+  const qty=parseInt(document.getElementById('fi-q').value);
+  const ret=document.getElementById('fi-r').value;
+  const note=document.getElementById('fi-n').value.trim();
+  if(!eid){toast('Выберите сотрудника','te');return}
+  if(!qty||qty<1){toast('Укажите количество','te');return}
+  if(qty>availQty(issToolId)){toast(`Доступно только ${availQty(issToolId)} шт.`,'te');return}
+  const t=DB.tools.find(x=>x.id===issToolId);const e=DB.employees.find(x=>x.id===eid);
+  DB.issued.push({id:uid(),toolId:issToolId,toolName:t.name,empId:eid,empName:e.name,qty,dateIssued:dNow(),dateReturn:ret||null,note});
+  DB.history.push({id:uid(),date:new Date().toISOString(),type:'issue',toolName:t.name,info:e.name,qty});
+  closeM();rTools();scheduleSave();toast(`«${t.name}» → ${e.name}`);
+}
+function retTool(id){
+  const item=DB.issued.find(i=>i.id===id);if(!item)return;
+  DB.history.push({id:uid(),date:new Date().toISOString(),type:'return',toolName:item.toolName,info:item.empName,qty:item.qty});
+  DB.issued=DB.issued.filter(i=>i.id!==id);
+  badges();scheduleSave();toast(`«${item.toolName}» возвращён`);
+  ['tools','issued','overdue'].forEach(p=>{if(document.getElementById('p-'+p).classList.contains('active'))({tools:rTools,issued:rIssued,overdue:rOverdue})[p]()});
+}
+
+// ─── EMP CRUD ──────────────────────────────────────────────
+function openAddEmp(){
+  ['fe-n','fe-j','fe-d','fe-p'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-emp').classList.add('open');
+}
+function saveEmp(){
+  const name=document.getElementById('fe-n').value.trim();
+  if(!name){toast('Введите ФИО','te');return}
+  DB.employees.push({id:uid(),name,job:document.getElementById('fe-j').value.trim(),dept:document.getElementById('fe-d').value.trim(),phone:document.getElementById('fe-p').value.trim()});
+  closeM();rEmps();scheduleSave();toast(`${name} добавлен`);
+}
+function delEmp(id){
+  const e=DB.employees.find(x=>x.id===id);
+  if(DB.issued.some(i=>i.empId===id)){toast('Нельзя удалить — есть активные выдачи','te');return}
+  if(!confirm(`Удалить «${e.name}»?`))return;
+  DB.employees=DB.employees.filter(x=>x.id!==id);rEmps();scheduleSave();toast('Удалено','ti');
+}
+
+// ─── USER CRUD ──────────────────────────────────────────────
+function openAddUser(){
+  ['fu-n','fu-l','fu-p'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fu-r').value='viewer';
+  document.getElementById('m-user').classList.add('open');
+}
+function saveUser(){
+  const name=document.getElementById('fu-n').value.trim();
+  const login=document.getElementById('fu-l').value.trim().toLowerCase();
+  const pass=document.getElementById('fu-p').value;
+  const role=document.getElementById('fu-r').value;
+  if(!name){toast('Введите имя','te');return}
+  if(!login){toast('Введите логин','te');return}
+  if(pass.length<4){toast('Пароль минимум 4 символа','te');return}
+  if(DB.users.some(u=>u.login===login)){toast('Логин уже занят','te');return}
+  DB.users.push({id:uid(),name,login,pass,role});
+  closeM();rAdmin();scheduleSave();toast(`Пользователь «${name}» создан`);
+}
+
+// ─── MODALS ──────────────────────────────────────────────
+function closeM(){document.querySelectorAll('.movl').forEach(m=>m.classList.remove('open'))}
+document.querySelectorAll('.movl').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeM()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+
+// ─── TOAST ──────────────────────────────────────────────
+function toast(msg,cls='ts'){
+  const ico={'ts':'✓','te':'✗','ti':'ℹ'}[cls]||'•';
+  const el=document.createElement('div');
+  el.className=`toast ${cls}`;
+  el.innerHTML=`<span>${ico}</span>${msg}`;
+  document.getElementById('twp').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ─── START ──────────────────────────────────────────────
+initApp();
+</script>
+</body>
+</html>
